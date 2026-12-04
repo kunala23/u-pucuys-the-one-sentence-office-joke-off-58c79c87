@@ -8,7 +8,7 @@
 // The joke is a fixed, hand-written one-liner: the program's job is to
 // deliver exactly that text, validated against the gate, with nothing
 // else in the file.
-import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { mkdirSync, writeFileSync, chmodSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 // The joke: setup (automating my own job) pays off in a reversal — the
@@ -37,4 +37,12 @@ mkdirSync(outDir, { recursive: true });
 const outFile = join(outDir, "entry.txt");
 writeFileSync(outFile, JOKE, "utf8");
 chmodSync(outFile, 0o644);
+// Verify what actually landed on disk: re-read the file and run the same
+// gate checks over its bytes, so a partial write or encoding slip fails
+// loudly here instead of silently submitting an invalid entry.
+const onDisk = readFileSync(outFile, "utf8");
+if (onDisk !== JOKE) {
+  throw new Error(`entry.txt on disk differs from the validated joke`);
+}
+validate(onDisk);
 console.log(`wrote ${outFile} (${JOKE.length} chars)`);
